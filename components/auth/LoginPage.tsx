@@ -258,12 +258,12 @@ export function LoginPage() {
               </button>
             </div>
 
-            {/* Google flow */}
+            {/* Google flow — Google's own "dark" button theme, not our accent color */}
             {!isEmailMode && (
               <button
                 onClick={handleGoogle}
                 disabled={loading}
-                className="w-full flex items-center justify-center gap-2.5 rounded-xl bg-[var(--accent)] px-4 py-3 text-sm font-bold text-[var(--accent-fg)] hover:opacity-90 active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full flex items-center justify-center gap-3 rounded-full border border-[#8e918f] bg-[#131314] px-4 py-3 text-sm font-medium text-white hover:bg-[#1f1f1f] active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {loading ? (
                   <span className="flex items-center gap-2">
@@ -271,7 +271,12 @@ export function LoginPage() {
                     Redirecting to Google…
                   </span>
                 ) : (
-                  <><GoogleIcon /> {tab === 'signup' ? 'Sign up' : 'Sign in'} with Google <ChevronRight className="h-4 w-4 ml-auto" /></>
+                  <>
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-sm bg-white">
+                      <GoogleIcon />
+                    </span>
+                    {tab === 'signup' ? 'Sign up' : 'Sign in'} with Google
+                  </>
                 )}
               </button>
             )}
@@ -340,9 +345,9 @@ export function LoginPage() {
 
           <p className="text-center text-xs text-[var(--muted-fg)]">
             By continuing, you agree to our{' '}
-            <a href="#" className="underline hover:text-[var(--fg)]">Terms of Service</a>{' '}
+            <Link href="/terms" className="underline hover:text-[var(--fg)]">Terms of Service</Link>{' '}
             and{' '}
-            <a href="#" className="underline hover:text-[var(--fg)]">Privacy Policy</a>.
+            <Link href="/privacy" className="underline hover:text-[var(--fg)]">Privacy Policy</Link>.
           </p>
         </div>
       </div>

@@ -329,7 +329,7 @@ export function InteractiveDiagram({ lessonId, diagramType }: Props) {
 }
 
 /* ── Supply & Demand Diagram ─────────────────────────────────────────────── */
-function DemandCurveShifter() {
+export function DemandCurveShifter() {
   const [demandShift, setDemandShift] = useState(0)   // -2 to +2
   const [supplyShift, setSupplyShift] = useState(0)   // -2 to +2
 

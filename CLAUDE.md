@@ -27,7 +27,7 @@ All EconPulse tables live in the `econpulse` schema:
 
 Views:
 - `econpulse.leaderboard` — ranked users by XP, streak, and display name for opted-in users only. **Not** `security_invoker` — it must run with the view owner's privileges (the Postgres default for a plain `create view`) so it can read every opted-in user's `xp_points` regardless of the caller's own row-level visibility into `profiles` (a student's only SELECT policy on `profiles` is their own row). `security_invoker = true` was tried here and is wrong for this view specifically: it makes the view inherit the caller's RLS, so it silently returns nothing but the caller's own row — see `supabase/migrations/20260909_fix_leaderboard_visibility.sql`, which is the actual current definition. The view exposes only `user_id`/`display_name`/`xp_points`/`current_streak`, never the rest of `profiles`, which is what keeps this safe.
-- `econpulse.topic_performance` — quiz performance per user/unit (not currently queried anywhere in the app code; unverified whether `security_invoker` is correct for it — that depends on whether it's meant to show only the caller's own performance, in which case `security_invoker = true` would actually be right, unlike `leaderboard`)
+- `econpulse.topic_performance` — quiz performance per user/unit. Queried at `app/(dashboard)/progress/page.tsx:17`, filtered to the caller's own `user_id` — so `security_invoker = true` would be the right setting for this view (unlike `leaderboard`), though whether the live view actually has it set that way is still unverified since no migration in the repo defines this view at all.
 
 Functions:
 - `econpulse.add_xp(user_id, amount)` — atomically adds XP + updates streak

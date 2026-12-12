@@ -8,6 +8,24 @@ import {
   ChevronRight, GraduationCap, Trophy, Layers,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
+import { RotatingWord } from '@/components/landing/RotatingWord'
+import { HeroPattern } from '@/components/landing/HeroPattern'
+import { PopInWords } from '@/components/landing/PopInWords'
+import { DemandCurveShifter } from '@/components/curriculum/InteractiveDiagram'
+import { LessonJourneyRail } from '@/components/curriculum/LessonJourneyRail'
+import { PPFDiagram } from '@/components/curriculum/diagrams/PPFDiagram'
+
+interface LessonPreview {
+  title: string
+  hook: string
+  waypoints: [string, string, string]
+}
+
+interface Props {
+  stats: { moduleCount: number; lessonCount: number; trackCount: number }
+  lessonPreview: LessonPreview | null
+}
 
 const TRACKS = [
   {
@@ -78,7 +96,7 @@ const GoogleIcon = () => (
   </svg>
 )
 
-export function LandingPage() {
+export function LandingPage({ stats, lessonPreview }: Props) {
   useEffect(() => {
     const observer = new IntersectionObserver(
       (entries) => {
@@ -121,8 +139,9 @@ export function LandingPage() {
         <section className="flex flex-col lg:flex-row border-b border-[var(--border)]" style={{ minHeight: 'min(100vh, 800px)' }}>
 
           {/* Left: dark branding panel */}
-          <div className="hidden lg:flex lg:w-[45%] xl:w-[42%] flex-col justify-between p-12 xl:p-16 bg-[#0a0a0a]">
-            <div className="flex items-center gap-2.5">
+          <div className="relative hidden lg:flex lg:w-[45%] xl:w-[42%] flex-col justify-between overflow-hidden p-12 xl:p-16 bg-[#0a0a0a]">
+            <HeroPattern />
+            <div className="relative flex items-center gap-2.5">
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] bg-[var(--accent)]">
                 <TrendingUp className="h-4 w-4 text-white" strokeWidth={2.5} />
               </div>
@@ -131,7 +150,9 @@ export function LandingPage() {
 
             <div className="space-y-6">
               <h1 className="text-5xl xl:text-6xl font-bold text-white leading-[1.1]">
-                Economics mastery<br />starts here.
+                <PopInWords text="Economics mastery" />
+                <br />
+                <PopInWords text="starts here." startDelayMs={280} />
               </h1>
               <p className="text-white/60 leading-relaxed max-w-sm">
                 A student-built platform covering IB Economics, AEO/IEO, and Principles of Economics.
@@ -168,8 +189,11 @@ export function LandingPage() {
               </div>
 
               <h2 className="mb-4 text-4xl sm:text-5xl font-bold text-[var(--fg)] leading-[1.1]">
-                Learn economics{' '}
-                <span className="text-[var(--accent)]">properly.</span>
+                <PopInWords text="Learn economics for" />{' '}
+                <RotatingWord
+                  words={['IB.', 'AEO & IEO.', 'university.', 'the real world.']}
+                  className="text-[var(--accent)]"
+                />
               </h2>
 
               <p className="mb-8 text-[var(--muted-fg)] leading-relaxed">
@@ -200,10 +224,71 @@ export function LandingPage() {
           </div>
         </section>
 
+        {/* Stat strip — real numbers, not marketing fluff */}
+        <section className="border-b border-[var(--border)] px-4 py-10">
+          <div data-animate className="mx-auto grid max-w-3xl grid-cols-3 gap-4 text-center opacity-0 translate-y-6 transition-all duration-500">
+            {[
+              { n: stats.moduleCount, label: 'modules' },
+              { n: stats.lessonCount, label: 'full lessons' },
+              { n: stats.trackCount, label: 'learning tracks' },
+            ].map(({ n, label }) => (
+              <div key={label}>
+                <div className="text-3xl font-bold text-[var(--accent)] sm:text-4xl">{n}</div>
+                <div className="mt-1 text-xs uppercase tracking-widest text-[var(--muted-fg)]">{label}</div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Try it now — a real, working piece of the product, no login required */}
+        <section className="border-b border-[var(--border)] px-4 py-20 sm:py-24">
+          <div className="mx-auto max-w-3xl">
+            <div data-animate className="mb-8 text-center opacity-0 translate-y-6 transition-all duration-500">
+              <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-[var(--accent)]">Try it right now</p>
+              <h2 className="text-2xl font-bold text-[var(--fg)] sm:text-3xl">This isn&apos;t a mockup. Drag the sliders.</h2>
+              <p className="mt-3 text-[var(--muted-fg)]">
+                The exact diagram tool used inside the lessons — no account needed to play with it.
+              </p>
+            </div>
+            <div data-animate className="shadow-soft rounded-[16px] opacity-0 translate-y-6 transition-all duration-500">
+              <DemandCurveShifter />
+            </div>
+          </div>
+        </section>
+
+        {/* Inside a lesson — a real excerpt from the actual product, not a description of it */}
+        {lessonPreview && (
+          <section className="border-b border-[var(--border)] px-4 py-20 sm:py-24">
+            <div className="mx-auto max-w-3xl">
+              <div data-animate className="mb-8 text-center opacity-0 translate-y-6 transition-all duration-500">
+                <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-[var(--accent)]">Inside a lesson</p>
+                <h2 className="text-2xl font-bold text-[var(--fg)] sm:text-3xl">This is a real lesson, not a screenshot.</h2>
+              </div>
+              <div
+                data-animate
+                className="shadow-soft overflow-hidden rounded-[16px] border border-[var(--border)] bg-[var(--card-bg)] opacity-0 translate-y-6 transition-all duration-500"
+              >
+                <div className="px-6 pt-5 sm:px-8">
+                  <LessonJourneyRail journey={{ waypoints: lessonPreview.waypoints }} activeWaypoint={1} />
+                </div>
+                <div className="px-6 pb-6 sm:px-8">
+                  <h3 className="mb-3 text-xl font-bold text-[var(--fg)]">{lessonPreview.title}</h3>
+                  <div className="mb-5 border-l-[3px] border-[var(--accent)] pl-4">
+                    <p className="font-serif text-base italic leading-relaxed text-[var(--fg)]">
+                      {lessonPreview.hook}
+                    </p>
+                  </div>
+                  <PPFDiagram />
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
+
         {/* How it works */}
         <section id="how-it-works" className="px-4 py-20 sm:py-24">
-          <div className="mx-auto max-w-5xl">
-            <div data-animate className="mb-12 opacity-0 translate-y-6 transition-all duration-500">
+          <div className="mx-auto max-w-3xl">
+            <div data-animate className="mb-14 opacity-0 translate-y-6 transition-all duration-500">
               <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-[var(--accent)]">How it works</p>
               <h2 className="text-2xl font-bold text-[var(--fg)] sm:text-3xl">Built around understanding, not memorization.</h2>
               <p className="mt-3 max-w-lg text-[var(--muted-fg)]">
@@ -211,46 +296,51 @@ export function LandingPage() {
               </p>
             </div>
 
-            <div className="grid gap-5 sm:grid-cols-2">
-              {FEATURES.map(({ icon: Icon, title, desc }) => (
+            <div>
+              {FEATURES.map(({ icon: Icon, title, desc }, i) => (
                 <div
                   key={title}
                   data-animate
-                  className="rounded-[12px] border border-[var(--border)] bg-[var(--card-bg)] opacity-0 translate-y-6 transition-all duration-500 p-6"
-                  style={{ borderLeft: '3px solid var(--accent)' }}
+                  className={cn(
+                    'flex items-start gap-5 border-t border-[var(--border)] py-6 opacity-0 translate-y-6 transition-all duration-500',
+                    i === FEATURES.length - 1 && 'border-b'
+                  )}
                 >
-                  <div className="flex items-center gap-2.5 mb-2">
-                    <Icon className="h-4 w-4 text-[var(--muted-fg)] shrink-0" strokeWidth={1.5} />
-                    <h3 className="font-semibold text-[var(--fg)]">{title}</h3>
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border)]">
+                    <Icon className="h-4 w-4 text-[var(--accent)]" strokeWidth={1.5} />
                   </div>
-                  <p className="text-sm text-[var(--muted-fg)] leading-relaxed">{desc}</p>
+                  <div>
+                    <h3 className="font-semibold text-[var(--fg)] mb-1">{title}</h3>
+                    <p className="text-sm text-[var(--muted-fg)] leading-relaxed max-w-xl">{desc}</p>
+                  </div>
                 </div>
               ))}
             </div>
           </div>
         </section>
 
-        {/* Lesson structure */}
+        {/* Lesson structure — a connected timeline, not another card grid */}
         <section className="border-y border-[var(--border)] px-4 py-20 sm:py-24">
-          <div className="mx-auto max-w-4xl">
-            <div data-animate className="mb-10 opacity-0 translate-y-6 transition-all duration-500">
+          <div className="mx-auto max-w-2xl">
+            <div data-animate className="mb-12 opacity-0 translate-y-6 transition-all duration-500">
               <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-[var(--accent)]">Every lesson</p>
-              <h2 className="text-2xl font-bold text-[var(--fg)] sm:text-3xl">What you get in each lesson.</h2>
+              <h2 className="text-2xl font-bold text-[var(--fg)] sm:text-3xl">What you get, in order.</h2>
             </div>
-            <div data-animate className="grid gap-3 sm:grid-cols-2 opacity-0 translate-y-6 transition-all duration-500">
-              {LESSON_STEPS.map(({ n, title, desc }) => (
-                <div
-                  key={n}
-                  className="flex gap-3 rounded-[12px] border border-[var(--border)] bg-[var(--card-bg)] p-4"
-                  style={{ borderLeft: '3px solid var(--accent)' }}
-                >
-                  <div className="text-xl font-black text-[var(--accent)]/40 leading-none shrink-0 w-5">{n}</div>
-                  <div>
-                    <div className="text-sm font-semibold text-[var(--fg)] mb-0.5">{title}</div>
-                    <div className="text-xs text-[var(--muted-fg)] leading-relaxed">{desc}</div>
-                  </div>
-                </div>
-              ))}
+            <div data-animate className="relative opacity-0 translate-y-6 transition-all duration-500">
+              <div className="absolute left-[15px] top-2 bottom-2 w-px bg-[var(--border)]" aria-hidden="true" />
+              <ol className="space-y-7">
+                {LESSON_STEPS.map(({ n, title, desc }) => (
+                  <li key={n} className="relative flex gap-5 pl-0">
+                    <span className="relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-[var(--accent)] bg-[var(--bg)] text-xs font-bold text-[var(--accent)]">
+                      {n}
+                    </span>
+                    <div className="pt-1">
+                      <div className="text-sm font-semibold text-[var(--fg)] mb-0.5">{title}</div>
+                      <div className="text-xs text-[var(--muted-fg)] leading-relaxed">{desc}</div>
+                    </div>
+                  </li>
+                ))}
+              </ol>
             </div>
           </div>
         </section>
@@ -262,18 +352,17 @@ export function LandingPage() {
               <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-[var(--accent)]">Exam tracks</p>
               <h2 className="text-2xl font-bold text-[var(--fg)] sm:text-3xl">Pick your track — or study all of them.</h2>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {TRACKS.map(({ icon: Icon, title, desc }) => (
                 <div
                   key={title}
                   data-animate
-                  className="rounded-[12px] border border-[var(--border)] bg-[var(--card-bg)] opacity-0 translate-y-6 transition-all duration-500 p-5"
-                  style={{ borderLeft: '3px solid var(--accent)' }}
+                  className="card-hover shadow-soft rounded-[16px] border border-[var(--border)] bg-[var(--card-bg)] opacity-0 translate-y-6 transition-all duration-500 p-6 text-center"
                 >
-                  <div className="flex items-center gap-2 mb-2">
-                    <Icon className="h-4 w-4 text-[var(--muted-fg)] shrink-0" strokeWidth={1.5} />
-                    <h3 className="text-sm font-bold text-[var(--fg)]">{title}</h3>
+                  <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-[var(--accent)]/10">
+                    <Icon className="h-5 w-5 text-[var(--accent)]" strokeWidth={1.5} />
                   </div>
+                  <h3 className="text-sm font-bold text-[var(--fg)] mb-1.5">{title}</h3>
                   <p className="text-xs text-[var(--muted-fg)] leading-relaxed">{desc}</p>
                 </div>
               ))}
@@ -291,13 +380,12 @@ export function LandingPage() {
                 More topics are added regularly. Content is written to match real exam syllabuses.
               </p>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-px overflow-hidden rounded-[12px] border border-[var(--border)] bg-[var(--border)] sm:grid-cols-2 lg:grid-cols-3">
               {CURRICULUM_PREVIEW.map(({ unit, title, topics }) => (
                 <div
                   key={unit}
                   data-animate
-                  className="rounded-[12px] border border-[var(--border)] bg-[var(--card-bg)] opacity-0 translate-y-6 transition-all duration-500 p-5"
-                  style={{ borderLeft: '3px solid var(--accent)' }}
+                  className="bg-[var(--card-bg)] opacity-0 translate-y-6 transition-all duration-500 p-5"
                 >
                   <div className="mb-1 text-xs font-semibold uppercase tracking-widest text-[var(--accent)]">{unit}</div>
                   <h3 className="mb-3 font-bold text-[var(--fg)]">{title}</h3>

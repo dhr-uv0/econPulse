@@ -1,19 +1,23 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useMemo } from 'react'
 import Link from 'next/link'
+import { motion } from 'framer-motion'
 import { useRouter, useSearchParams } from 'next/navigation'
 import type { Lesson, CurriculumModule, LessonStatus } from '@/lib/types'
 import { createClient } from '@/lib/supabase/client'
 import { toast } from '@/lib/hooks/useToast'
 import { cn } from '@/lib/utils'
 import { useUserPreferences } from '@/lib/hooks/useUserPreferences'
+import { useSectionProgress } from '@/lib/hooks/useSectionProgress'
+import { getLessonJourney } from '@/lib/curriculum/lesson-journeys'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { LessonQuiz } from '@/components/curriculum/LessonQuiz'
 import { VocabFlashcards } from '@/components/curriculum/VocabFlashcards'
 import { InteractiveDiagram } from '@/components/curriculum/InteractiveDiagram'
+import { LessonJourneyRail } from '@/components/curriculum/LessonJourneyRail'
 import {
   ChevronLeft, ChevronRight, Check, ChevronDown, ChevronUp,
   Lightbulb, AlertTriangle, GraduationCap, Sparkles,
@@ -48,6 +52,30 @@ export function LessonViewer({ lesson, module: mod, userId, initialStatus }: Pro
   const [status, setStatus] = useState<LessonStatus>(initialStatus)
   const [startTime] = useState(() => Date.now())
   const adaptiveApplied = useRef(false)
+
+  const journey = getLessonJourney(lesson.id)
+  const sectionKeys = useMemo(() => {
+    const keys: string[] = []
+    if (lesson.content.realWorldHook) keys.push('hook')
+    keys.push('concept')
+    if (lesson.content.diagram) keys.push('diagram')
+    if (lesson.content.thinkAboutIt) keys.push('think')
+    if (
+      (lesson.content.commonMisconceptions && lesson.content.commonMisconceptions.length > 0) ||
+      lesson.content.examinerTip ||
+      lesson.content.didYouKnow
+    ) {
+      keys.push('aside')
+    }
+    if (lesson.content.deeperDive) keys.push('deeper')
+    return keys
+  }, [lesson])
+  const { registerSection, activeIndex } = useSectionProgress(sectionKeys.length)
+  const activeWaypoint = Math.min(2, Math.floor((activeIndex / Math.max(1, sectionKeys.length - 1)) * 3)) as 0 | 1 | 2
+  const sectionDelay = (key: string) => {
+    const i = sectionKeys.indexOf(key)
+    return (['', 'delay-100', 'delay-200', 'delay-300', 'delay-400', 'delay-500'][i] ?? 'delay-500')
+  }
 
   // Apply adaptive tab selection and difficulty once preferences load.
   // Guarded by adaptiveApplied so this only ever fires once per mount, after
@@ -173,15 +201,22 @@ export function LessonViewer({ lesson, module: mod, userId, initialStatus }: Pro
             aria-selected={activeTab === id}
             onClick={() => setActiveTab(id)}
             className={cn(
-              'flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2.5 text-xs font-semibold transition-all',
-              activeTab === id
-                ? 'bg-[var(--card-bg)] text-[var(--fg)] shadow-sm'
-                : 'text-[var(--muted-fg)] hover:text-[var(--fg)]'
+              'relative flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2.5 text-xs font-semibold transition-colors',
+              activeTab === id ? 'text-[var(--fg)]' : 'text-[var(--muted-fg)] hover:text-[var(--fg)]'
             )}
           >
-            {icon}
-            <span className="sm:hidden">{shortLabel}</span>
-            <span className="hidden sm:inline">{label}</span>
+            {activeTab === id && (
+              <motion.div
+                layoutId="lesson-tab-highlight"
+                className="absolute inset-0 rounded-lg bg-[var(--card-bg)] shadow-sm"
+                transition={{ type: 'spring', stiffness: 500, damping: 35 }}
+              />
+            )}
+            <span className="relative z-10 flex items-center gap-1.5">
+              {icon}
+              <span className="sm:hidden">{shortLabel}</span>
+              <span className="hidden sm:inline">{label}</span>
+            </span>
           </button>
         ))}
       </div>
@@ -189,6 +224,8 @@ export function LessonViewer({ lesson, module: mod, userId, initialStatus }: Pro
       {/* Tab content */}
       {activeTab === 'lesson' && (
         <div className="space-y-6">
+          <LessonJourneyRail journey={journey} activeWaypoint={activeWaypoint} />
+
           {/* Prerequisite recall */}
           {lesson.content.prerequisiteRecap && (
             <Card className="border-l-4 border-l-indigo-400 bg-indigo-500/5">
@@ -217,52 +254,56 @@ export function LessonViewer({ lesson, module: mod, userId, initialStatus }: Pro
 
           {/* Real-world hook */}
           {lesson.content.realWorldHook && (
-            <Card className="border-l-4 border-l-[var(--accent)] bg-[var(--accent)]/5">
-              <CardContent className="pt-4 pb-4">
-                <div className="flex items-start gap-3">
-                  <div className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[var(--accent)] text-[var(--accent-fg)]">
-                    <Lightbulb className="h-3.5 w-3.5" />
-                  </div>
-                  <div>
-                    <div className="text-xs font-bold uppercase tracking-wider text-[var(--accent)] mb-1">
-                      Real-World Connection
-                    </div>
-                    <p className="text-sm text-[var(--fg)] leading-relaxed">
-                      {lesson.content.realWorldHook}
-                    </p>
-                  </div>
+            <div ref={registerSection(sectionKeys.indexOf('hook'))} className={cn('animate-fade-up', sectionDelay('hook'))}>
+              <div className="border-l-[3px] border-[var(--accent)] pl-5 sm:pl-6">
+                <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--accent)] mb-2">
+                  <Lightbulb className="h-3.5 w-3.5" />
+                  Real-World Connection
                 </div>
-              </CardContent>
-            </Card>
+                <p className="font-serif text-lg sm:text-xl italic leading-relaxed text-[var(--fg)]">
+                  {lesson.content.realWorldHook}
+                </p>
+              </div>
+            </div>
           )}
 
           {/* Main conceptual explanation */}
-          <Card>
-            <CardContent className="pt-6">
-              <div
-                className="prose-econ text-sm leading-relaxed"
-                dangerouslySetInnerHTML={{ __html: markdownToHtml(lesson.content.conceptualExplanation) }}
-              />
-            </CardContent>
-          </Card>
+          <div ref={registerSection(sectionKeys.indexOf('concept'))} className={cn('animate-fade-up', sectionDelay('concept'))}>
+            <Card>
+              <CardContent className="pt-6">
+                <div
+                  className="prose-econ text-sm leading-relaxed"
+                  dangerouslySetInnerHTML={{ __html: markdownToHtml(lesson.content.conceptualExplanation) }}
+                />
+              </CardContent>
+            </Card>
+          </div>
 
           {/* Diagram */}
           {lesson.content.diagram && (
-            <Card>
-              <CardContent className="pt-5 pb-4">
-                <div className="text-xs font-bold uppercase tracking-wider text-[var(--muted-fg)] mb-3">Diagram</div>
-                {lesson.content.diagram === 'ppf' && <PPFDiagram />}
-                {lesson.content.diagram === 'mb-mc' && <MBMCDiagram />}
-                {lesson.content.diagram === 'micro-macro' && <MicroMacroDiagram />}
-                {lesson.content.diagram === 'opportunity-cost' && <OpportunityCostDiagram />}
-                {lesson.content.diagram === 'economic-systems' && <EconomicSystemsDiagram />}
-              </CardContent>
-            </Card>
+            <div ref={registerSection(sectionKeys.indexOf('diagram'))} className={cn('animate-fade-up', sectionDelay('diagram'))}>
+              <Card>
+                <CardContent className="pt-5 pb-4">
+                  <div className="text-xs font-bold uppercase tracking-wider text-[var(--muted-fg)] mb-3">Diagram</div>
+                  {lesson.content.diagram === 'ppf' && <PPFDiagram />}
+                  {lesson.content.diagram === 'mb-mc' && <MBMCDiagram />}
+                  {lesson.content.diagram === 'micro-macro' && <MicroMacroDiagram />}
+                  {lesson.content.diagram === 'opportunity-cost' && <OpportunityCostDiagram />}
+                  {lesson.content.diagram === 'economic-systems' && <EconomicSystemsDiagram />}
+                </CardContent>
+              </Card>
+            </div>
           )}
 
           {/* Pause & Think */}
           {lesson.content.thinkAboutIt && (
-            <Card className="border-2 border-dashed border-[var(--border)] hover:border-[var(--accent)]/40 transition-colors">
+            <Card
+              ref={registerSection(sectionKeys.indexOf('think'))}
+              className={cn(
+                'border-2 border-dashed border-[var(--border)] hover:border-[var(--accent)]/40 transition-colors animate-fade-up',
+                sectionDelay('think')
+              )}
+            >
               <CardContent className="pt-4 pb-4">
                 <div className="flex items-start gap-3">
                   <div className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-violet-500/15 text-violet-500">
@@ -295,77 +336,87 @@ export function LessonViewer({ lesson, module: mod, userId, initialStatus }: Pro
             </Card>
           )}
 
-          {/* Common Misconceptions */}
-          {lesson.content.commonMisconceptions && lesson.content.commonMisconceptions.length > 0 && (
-            <Card className="border-l-4 border-l-red-400">
-              <CardContent className="pt-4 pb-4">
-                <div className="flex items-start gap-3">
-                  <div className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-red-500/15 text-red-500">
-                    <AlertTriangle className="h-3.5 w-3.5" />
-                  </div>
-                  <div className="flex-1">
-                    <div className="text-xs font-bold uppercase tracking-wider text-red-500 mb-2">
-                      Common Misconceptions
+          {/* Margin notes: misconceptions / examiner tip / trivia, side by side rather than stacked */}
+          {((lesson.content.commonMisconceptions && lesson.content.commonMisconceptions.length > 0) ||
+            lesson.content.examinerTip ||
+            lesson.content.didYouKnow) && (
+            <div
+              ref={registerSection(sectionKeys.indexOf('aside'))}
+              className={cn('grid gap-4 sm:grid-cols-2 lg:grid-cols-3 animate-fade-up', sectionDelay('aside'))}
+            >
+              {lesson.content.commonMisconceptions && lesson.content.commonMisconceptions.length > 0 && (
+                <Card className="border-l-4 border-l-red-400">
+                  <CardContent className="pt-4 pb-4">
+                    <div className="flex items-start gap-3">
+                      <div className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-red-500/15 text-red-500">
+                        <AlertTriangle className="h-3.5 w-3.5" />
+                      </div>
+                      <div className="flex-1">
+                        <div className="text-xs font-bold uppercase tracking-wider text-red-500 mb-2">
+                          Common Misconceptions
+                        </div>
+                        <ul className="space-y-1.5">
+                          {lesson.content.commonMisconceptions.map((m, i) => (
+                            <li key={i} className="flex items-start gap-1.5 text-sm text-[var(--fg)] leading-relaxed">
+                              <X className="h-3.5 w-3.5 shrink-0 mt-0.5 text-red-500" />
+                              {m}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
                     </div>
-                    <ul className="space-y-1.5">
-                      {lesson.content.commonMisconceptions.map((m, i) => (
-                        <li key={i} className="flex items-start gap-1.5 text-sm text-[var(--fg)] leading-relaxed">
-                          <X className="h-3.5 w-3.5 shrink-0 mt-0.5 text-red-500" />
-                          {m}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          )}
+                  </CardContent>
+                </Card>
+              )}
 
-          {/* Examiner Tip */}
-          {lesson.content.examinerTip && (
-            <Card className="border-l-4 border-l-blue-500">
-              <CardContent className="pt-4 pb-4">
-                <div className="flex items-start gap-3">
-                  <div className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-blue-500/15 text-blue-500">
-                    <GraduationCap className="h-3.5 w-3.5" />
-                  </div>
-                  <div>
-                    <div className="text-xs font-bold uppercase tracking-wider text-blue-500 mb-1">
-                      Examiner Tip
+              {lesson.content.examinerTip && (
+                <Card className="border-l-4 border-l-blue-500">
+                  <CardContent className="pt-4 pb-4">
+                    <div className="flex items-start gap-3">
+                      <div className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-blue-500/15 text-blue-500">
+                        <GraduationCap className="h-3.5 w-3.5" />
+                      </div>
+                      <div>
+                        <div className="text-xs font-bold uppercase tracking-wider text-blue-500 mb-1">
+                          Examiner Tip
+                        </div>
+                        <p className="text-sm text-[var(--fg)] leading-relaxed">
+                          {lesson.content.examinerTip}
+                        </p>
+                      </div>
                     </div>
-                    <p className="text-sm text-[var(--fg)] leading-relaxed">
-                      {lesson.content.examinerTip}
-                    </p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          )}
+                  </CardContent>
+                </Card>
+              )}
 
-          {/* Did You Know */}
-          {lesson.content.didYouKnow && (
-            <Card className="border-l-4 border-l-purple-500 bg-purple-500/5">
-              <CardContent className="pt-4 pb-4">
-                <div className="flex items-start gap-3">
-                  <div className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-purple-500/15 text-purple-500">
-                    <Sparkles className="h-3.5 w-3.5" />
-                  </div>
-                  <div>
-                    <div className="text-xs font-bold uppercase tracking-wider text-purple-500 mb-1">
-                      Did You Know?
+              {lesson.content.didYouKnow && (
+                <Card className="border-l-4 border-l-purple-500 bg-purple-500/5">
+                  <CardContent className="pt-4 pb-4">
+                    <div className="flex items-start gap-3">
+                      <div className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-purple-500/15 text-purple-500">
+                        <Sparkles className="h-3.5 w-3.5" />
+                      </div>
+                      <div>
+                        <div className="text-xs font-bold uppercase tracking-wider text-purple-500 mb-1">
+                          Did You Know?
+                        </div>
+                        <p className="text-sm text-[var(--fg)] leading-relaxed">
+                          {lesson.content.didYouKnow}
+                        </p>
+                      </div>
                     </div>
-                    <p className="text-sm text-[var(--fg)] leading-relaxed">
-                      {lesson.content.didYouKnow}
-                    </p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+                  </CardContent>
+                </Card>
+              )}
+            </div>
           )}
 
           {/* Deeper Dive (expandable) */}
           {lesson.content.deeperDive && (
-            <Card>
+            <Card
+              ref={registerSection(sectionKeys.indexOf('deeper'))}
+              className={cn('animate-fade-up', sectionDelay('deeper'))}
+            >
               <button
                 onClick={() => setDeeperOpen(!deeperOpen)}
                 className="flex w-full items-center justify-between px-6 py-4 text-left"
