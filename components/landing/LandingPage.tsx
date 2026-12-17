@@ -3,7 +3,7 @@
 import { useEffect } from 'react'
 import Link from 'next/link'
 import {
-  TrendingUp, Brain, Zap, BookOpen,
+  Brain, Zap, BookOpen,
   BarChart3, ArrowRight, Check,
   ChevronRight, GraduationCap, Trophy, Layers,
 } from 'lucide-react'
@@ -15,6 +15,7 @@ import { PopInWords } from '@/components/landing/PopInWords'
 import { DemandCurveShifter } from '@/components/curriculum/InteractiveDiagram'
 import { LessonJourneyRail } from '@/components/curriculum/LessonJourneyRail'
 import { PPFDiagram } from '@/components/curriculum/diagrams/PPFDiagram'
+import { BullMark } from '@/components/brand/BullMark'
 
 interface LessonPreview {
   title: string
@@ -121,7 +122,7 @@ export function LandingPage({ stats, lessonPreview }: Props) {
         <nav className="flex items-center justify-between px-4 py-3">
           <div className="flex items-center gap-2">
             <div className="flex h-7 w-7 items-center justify-center rounded-[6px] bg-[var(--accent)]">
-              <TrendingUp className="h-4 w-4 text-white" strokeWidth={2.5} />
+              <BullMark className="h-4 w-4 text-white" />
             </div>
             <span className="text-base font-bold tracking-tight text-[var(--fg)]">EconPulse</span>
           </div>
@@ -141,9 +142,13 @@ export function LandingPage({ stats, lessonPreview }: Props) {
           {/* Left: dark branding panel */}
           <div className="relative hidden lg:flex lg:w-[45%] xl:w-[42%] flex-col justify-between overflow-hidden p-12 xl:p-16 bg-[#0a0a0a]">
             <HeroPattern />
+            <BullMark
+              faceted
+              className="pointer-events-none absolute -bottom-16 -right-20 h-96 w-96 text-[var(--accent)] opacity-[0.07]"
+            />
             <div className="relative flex items-center gap-2.5">
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] bg-[var(--accent)]">
-                <TrendingUp className="h-4 w-4 text-white" strokeWidth={2.5} />
+                <BullMark className="h-4 w-4 text-white" />
               </div>
               <span className="text-base font-bold text-white">EconPulse</span>
             </div>
@@ -424,7 +429,7 @@ export function LandingPage({ stats, lessonPreview }: Props) {
         <div className="mx-auto flex max-w-6xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2">
             <div className="flex h-6 w-6 items-center justify-center rounded-[4px] bg-[var(--accent)]">
-              <TrendingUp className="h-3.5 w-3.5 text-white" strokeWidth={2.5} />
+              <BullMark className="h-3.5 w-3.5 text-white" />
             </div>
             <span className="font-bold text-sm text-[var(--fg)]">EconPulse</span>
           </div>
